@@ -53,23 +53,18 @@ input{width:100%;min-height:44px;-webkit-appearance:none;appearance:none;font-si
 <div class="hint" id="rules"></div>
 
 <div class="card">
-<div class="row"><span>Cumul de la semaine</span><span id="stat"></span></div>
-<div class="big" id="net">0h00</div>
+<div class="row"><span>Avance de la semaine</span></div>
+<div class="big" id="net">+0h00</div>
 <div class="eq" id="eq"></div>
-<div class="bar"><div class="fill" id="fill"></div><div class="mk" id="mk"></div></div>
-<div class="row"><span>0h</span><span>Min 36h · Max 39h</span></div>
-<div class="i" id="sum"></div>
 <div class="i" id="live"></div>
-<div class="row" style="margin-top:12px"><span>Avance de la semaine (au-dessus du minimum du jour)</span></div>
-<div class="big ok" id="adv" style="font-size:28px">+0h00</div>
 </div>
 
 <div class="card">
-<label for="cr">Crédit d’heures utilisé cette semaine (soustrait du cumul)</label>
+<label for="cr">Crédit d’heures utilisé cette semaine (soustrait de l’avance)</label>
 <input id="cr" type="time">
 </div>
 
-<div class="card tot"><div><div class="row"><span>Cumul total</span></div><div class="big" id="gt" style="font-size:30px">0h00</div></div><div class="row" id="gn" style="text-align:right"></div></div>
+<div class="card tot"><div><div class="row"><span>Cumul total de l’avance</span></div><div class="big" id="gt" style="font-size:30px">+0h00</div></div><div class="row" id="gn" style="text-align:right"></div></div>
 
 <div class="card" id="days"></div>
 <div class="row" style="align-items:center;justify-content:flex-end"><button id="rst">Vider la semaine</button></div>
@@ -96,7 +91,7 @@ function rl(t,i){
 function pz(o,i){return 0}
 function gross(o){
  var g=0;
- for(var i=0;i<5;i++){var r=o.d[i]||{},a=tm(r.a),d=tm(r.d);if(a!==null&&d!==null&&d>a)g+=Math.max(d-a-pz(o,i),0)}
+ for(var i=0;i<5;i++){var r=o.d[i]||{},a=tm(r.a),d=tm(r.d);if(a!==null&&d!==null&&d>a)g+=Math.max(d-a-pz(o,i)-MIN[i],0)}
  return g;
 }
 function liveInfo(o){
@@ -113,7 +108,7 @@ function grand(){
    var ky=localStorage.key(k);
    if(ky&&ky.indexOf("w:")===0){
     var o=JSON.parse(localStorage.getItem(ky));
-    if(o&&o.d){var g=gross(o),l=(ky===cur)?liveInfo(o):null;if(l)g+=l.m;var c=tm(o.c)||0;if(g>0||c>0){t+=g-c;n++}}
+    if(o&&o.d){var g=gross(o),l=(ky===cur)?liveInfo(o):null;if(l)g+=Math.max(l.m-MIN[l.i],0);var c=tm(o.c)||0;if(g>0||c>0){t+=g-c;n++}}
    }
   }
  }catch(e){}
@@ -162,8 +157,7 @@ function calc(){
    if(net<MIN[i])msg.push('<span class="bad">Il manque '+fm(MIN[i]-net)+' pour le minimum du jour.</span>');
    var ex=Math.max(net-MIN[i],0);adv+=ex;
    msg.push('Avance du jour : <b class="ok">+'+fm(ex)+'</b> · Avance cumulée : <b class="ok">+'+fm(adv)+'</b>');
-   msg.push("Cumul semaine : <b>"+fm(run)+"</b>");
-  }else if(live&&live.i===i){
+     }else if(live&&live.i===i){
    run+=live.m;
    var g=Math.max(a+p+MIN[i],R.dmin||0);
    n.textContent=fm(live.m)+" / "+fm(MIN[i])+" ● en cours";n.className="warn";
@@ -171,8 +165,7 @@ function calc(){
    if(g>R.dmax)msg.push('<span class="bad">Minimum du jour impossible avant '+ft(R.dmax)+'.</span>');
    else msg.push("Départ possible dès <b>"+ft(g)+"</b>.");
    msg.push('Avance du jour : <b class="ok">+'+fm(exl)+'</b> · Avance cumulée : <b class="ok">+'+fm(adv)+'</b>');
-   msg.push("Cumul semaine : <b>"+fm(run)+"</b>");
-   liveMsg="● En direct : aujourd’hui <b>"+fm(live.m)+"</b> (depuis "+ft(a)+") · départ possible dès <b>"+ft(g)+"</b>.";
+      liveMsg="● En direct : aujourd’hui <b>"+fm(live.m)+"</b> (depuis "+ft(a)+") · départ possible dès <b>"+ft(g)+"</b>.";
   }else{
    n.textContent="—";n.className="";
    if(a!==null){
@@ -184,18 +177,12 @@ function calc(){
   m.innerHTML=msg.join(" ");
  }
  document.getElementById("live").innerHTML=liveMsg;
- document.getElementById("adv").textContent="+"+fm(adv);
- var c=tm(wk.c)||0,net2=run-c;
- document.getElementById("net").textContent=fm(net2);
- document.getElementById("eq").textContent=c>0?fm(run)+" travaillées − "+fm(c)+" de crédit":"Aucun crédit utilisé";
- document.getElementById("fill").style.width=Math.min(Math.max(net2,0)/WMAX*100,100)+"%";
- document.getElementById("mk").style.left=(WMIN/WMAX*100)+"%";
- var st=document.getElementById("stat"),s=document.getElementById("sum");
- if(net2>WMAX){st.textContent="Au-dessus du max";st.className="bad";s.innerHTML='<span class="bad">Dépassement de '+fm(net2-WMAX)+' sur 39h.</span>'}
- else if(net2>=WMIN){st.textContent="Dans la fourchette";st.className="ok";s.innerHTML='<span class="ok">36h atteintes.</span> Marge avant 39h : <b>'+fm(WMAX-net2)+'</b>.'}
- else{st.textContent="En cours";st.className="warn";s.innerHTML='Il manque <b>'+fm(WMIN-net2)+'</b> pour atteindre 36h · <b>'+fm(WMAX-net2)+'</b> avant 39h.'}
- var G=grand();
- document.getElementById("gt").textContent=fm(G.t);
+ var c=tm(wk.c)||0,net2=adv-c;
+ var ne=document.getElementById("net");
+ ne.textContent=(net2>=0?"+":"")+fm(net2);ne.className="big "+(net2>=0?"ok":"bad");
+ document.getElementById("eq").textContent=c>0?"+"+fm(adv)+" d’avance − "+fm(c)+" de crédit":"Aucun crédit utilisé";
+ var G=grand(),ge=document.getElementById("gt");
+ ge.textContent=(G.t>=0?"+":"")+fm(G.t);ge.className="big "+(G.t>=0?"ok":"bad");
  document.getElementById("gn").textContent=G.n+(G.n>1?" semaines":" semaine");
 }
 document.getElementById("prev").onclick=function(){off--;load();render()};
