@@ -91,7 +91,7 @@ function rl(t,i){
 function pz(o,i){return 0}
 function gross(o){
  var g=0;
- for(var i=0;i<5;i++){var r=o.d[i]||{},a=tm(r.a),d=tm(r.d);if(a!==null&&d!==null&&d>a)g+=Math.max(d-a-pz(o,i)-MIN[i],0)}
+ for(var i=0;i<5;i++){var r=o.d[i]||{},a=tm(r.a),d=tm(r.d);if(a!==null&&d!==null&&d>a)g+=d-a-pz(o,i)-MIN[i]}
  return g;
 }
 function liveInfo(o){
@@ -155,8 +155,8 @@ function calc(){
    var net=d-a-p;run+=Math.max(net,0);
    n.textContent=fm(net)+" / "+fm(MIN[i]);n.className=net>=MIN[i]?"ok":"bad";
    if(net<MIN[i])msg.push('<span class="bad">Il manque '+fm(MIN[i]-net)+' pour le minimum du jour.</span>');
-   var ex=Math.max(net-MIN[i],0);adv+=ex;
-   msg.push('Avance du jour : <b class="ok">+'+fm(ex)+'</b> · Avance cumulée : <b class="ok">+'+fm(adv)+'</b>');
+   var ex=net-MIN[i];adv+=ex;
+   msg.push((ex>=0?'Avance du jour : <b class="ok">+':'Retard du jour : <b class="bad">')+fm(ex)+'</b> · Cumul semaine : <b class="'+(adv>=0?'ok':'bad')+'">'+(adv>=0?'+':'')+fm(adv)+'</b>');
      }else if(live&&live.i===i){
    run+=live.m;
    var g=Math.max(a+p+MIN[i],R.dmin||0);
@@ -164,7 +164,7 @@ function calc(){
    var exl=Math.max(live.m-MIN[i],0);adv+=exl;
    if(g>R.dmax)msg.push('<span class="bad">Minimum du jour impossible avant '+ft(R.dmax)+'.</span>');
    else msg.push("Départ possible dès <b>"+ft(g)+"</b>.");
-   msg.push('Avance du jour : <b class="ok">+'+fm(exl)+'</b> · Avance cumulée : <b class="ok">+'+fm(adv)+'</b>');
+   msg.push('Avance du jour : <b class="ok">+'+fm(exl)+'</b> · Cumul semaine : <b class="'+(adv>=0?'ok':'bad')+'">'+(adv>=0?'+':'')+fm(adv)+'</b>');
       liveMsg="● En direct : aujourd’hui <b>"+fm(live.m)+"</b> (depuis "+ft(a)+") · départ possible dès <b>"+ft(g)+"</b>.";
   }else{
    n.textContent="—";n.className="";
@@ -180,7 +180,7 @@ function calc(){
  var c=tm(wk.c)||0,net2=adv-c;
  var ne=document.getElementById("net");
  ne.textContent=(net2>=0?"+":"")+fm(net2);ne.className="big "+(net2>=0?"ok":"bad");
- document.getElementById("eq").textContent=c>0?"+"+fm(adv)+" d’avance − "+fm(c)+" de crédit":"Aucun crédit utilisé";
+ document.getElementById("eq").textContent=c>0?(adv>=0?"+":"")+fm(adv)+" (jours) − "+fm(c)+" de crédit":"Aucun crédit utilisé";
  var G=grand(),ge=document.getElementById("gt");
  ge.textContent=(G.t>=0?"+":"")+fm(G.t);ge.className="big "+(G.t>=0?"ok":"bad");
  document.getElementById("gn").textContent=G.n+(G.n>1?" semaines":" semaine");
